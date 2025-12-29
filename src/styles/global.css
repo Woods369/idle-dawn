@@ -1,0 +1,294 @@
+/* Import Fonts */
+@import "./fonts.css";
+
+/* Import Tailwind CSS */
+@import "tailwindcss";
+
+/* Tailwind v4 Custom Theme */
+@theme {
+  /* Font Families */
+  --font-family-cinzel: "Cinzel Decorative", serif;
+  --font-family-aladin: "Aladin", system-ui;
+  --font-family-mono: "Courier New", "Courier", monospace;
+  --font-family-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  
+  /* Custom Colors */
+  --color-gold: #FFD700;
+  --color-silver: #C0C0C0;
+  --color-bronze: #CD7F32;
+  
+  --color-bg-primary: #000000;
+  --color-bg-secondary: #1a1a1a;
+  --color-bg-tertiary: #2a2a2a;
+  --color-bg-elevated: #333333;
+  
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #a0a0a0;
+  --color-text-muted: #666666;
+  --color-text-disabled: #444444;
+  
+  --color-accent: #4a9eff;
+  --color-accent-hover: #6db0ff;
+  --color-accent-light: #8fc6ff;
+  
+  --color-danger: #ff4a4a;
+  --color-danger-hover: #ff6b6b;
+  --color-danger-light: #ff8f8f;
+  
+  --color-success: #4aff88;
+  --color-success-hover: #6bffa0;
+  --color-success-light: #8fffb5;
+  
+  --color-warning: #ffb84a;
+  --color-warning-hover: #ffc86b;
+  --color-warning-light: #ffd88f;
+
+
+  --color-wood: #784b27ff;
+  --color-stone: #7a7a7aff;
+  
+  --color-hp: #ff4a4a;
+  --color-stamina: #4aff88;
+  --color-mana: #4a9eff;
+  --color-exp: #ffb84a;
+  
+  --color-common: #ffffff;
+  --color-uncommon: #4aff88;
+  --color-rare: #4a9eff;
+  --color-epic: #b44aff;
+  --color-legendary: #ffb84a;
+  
+  --color-border: #333333;
+  --color-border-focus: #4a9eff;
+  --color-border-hover: #4a4a4a;
+  
+  /* Custom Font Sizes with semantic names */
+  --font-size-body: 1rem;
+  --font-size-body-sm: 0.875rem;
+  --font-size-body-lg: 1.125rem;
+  
+  --font-size-heading: 2rem;
+  --font-size-heading-sm: 1.5rem;
+  --font-size-heading-lg: 2.5rem;
+  
+  --font-size-title: 3rem;
+  --font-size-subtitle: 1.25rem;
+  
+  --font-size-caption: 0.75rem;
+  --font-size-label: 0.875rem;
+  
+  --font-size-button: 1rem;
+  --font-size-button-sm: 0.875rem;
+  --font-size-button-lg: 1.125rem;
+  
+  --font-size-stat: 0.875rem;
+  --font-size-stat-value: 1.25rem;
+  
+  /* Spacing */
+  --spacing-section: 3rem;
+  --spacing-card: 1.5rem;
+  --spacing-input: 0.75rem;
+  
+  /* Border Radius */
+  --radius-card: 0.75rem;
+  --radius-button: 0.5rem;
+  
+  /* Shadows */
+  --shadow-glow: 0 0 15px rgba(74, 158, 255, 0.5);
+  --shadow-glow-success: 0 0 15px rgba(74, 255, 136, 0.5);
+  --shadow-glow-danger: 0 0 15px rgba(255, 74, 74, 0.5);
+  --shadow-glow-gold: 0 0 15px rgba(255, 215, 0, 0.5);
+  
+  /* Animations */
+  --animate-float: float 3s ease-in-out infinite;
+  --animate-glow: glow 2s ease-in-out infinite;
+  --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+  
+  @keyframes glow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+}
+
+/* CSS Reset & Base Styles */
+@layer base {
+  /* Modern CSS Reset */
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Base HTML & Body - Default to mono font */
+  html {
+    font-family: var(--font-family-aladin);
+    color: var(--color-text-primary);
+    background-color: var(--color-bg-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100vh;
+  }
+
+  /* Typography Elements - Headings use Cinzel */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-family-cinzel);
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  h1 { font-size: 2.5rem; }
+  h2 { font-size: 2rem; }
+  h3 { font-size: 1.5rem; }
+  h4 { font-size: 1.25rem; }
+  h5 { font-size: 1.125rem; }
+  h6 { font-size: 1rem; }
+
+  p {
+    margin-bottom: 1rem;
+  }
+
+  a {
+    text-decoration: none;
+    
+    transition: color 150ms ease;
+  }
+
+  /* a:hover {
+    color: var(--color-accent-hover);
+  } */
+
+  /* Form Elements */
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    background: none;
+  }
+
+  input, select, textarea {
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+    padding: 0.5rem 1rem;
+    background-color: var(--color-bg-secondary);
+    color: var(--color-text-primary);
+    transition: border-color 150ms ease;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--color-border-focus);
+  }
+
+  /* Images */
+  img, picture, video, canvas, svg {
+    display: block;
+    max-width: 100%;
+  }
+
+}
+
+/* Custom Utilities */
+@layer utilities {
+  /* Font family utilities */
+  .font-cinzel {
+    font-family: var(--font-family-cinzel);
+  }
+
+  .font-aladin {
+    font-weight: var(--font-family-aladin);
+  }
+  
+  .font-mono {
+    font-family: var(--font-family-mono);
+  }
+
+  .font-sans {
+    font-family: var(--font-family-sans);
+  }
+  
+  /* Legacy support */
+  .text-cinzel {
+    font-family: var(--font-family-cinzel);
+  }
+  
+  .text-mono {
+    font-family: var(--font-family-mono);
+  }
+
+  .text-sans {
+    font-family: var(--font-family-sans);  }
+
+  /* Scrollbar styling */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: var(--color-bg-secondary);
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--color-border);
+    border-radius: 0.5rem;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--color-text-secondary);
+  }
+}
+
+body {
+  background-image: url('../game-bg.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.stamina-bar,
+.exp-bar {
+  position: relative;
+}
+
+.stamina-bar::after {
+  content: '';
+  width: var(--percentage);
+  position: absolute;
+  background-color: #fc3f4c;
+  height: 100%;
+  z-index: -1;
+  transition: all 1s linear;
+  opacity: 0.5;
+}
+
+.exp-bar::after {
+  content: '';
+  width: var(--percentage);
+  position: absolute;
+  background-color: #8e3ffc;
+  height: 100%;
+  z-index: -1;
+  transition: all 1s linear;
+  opacity: 0.5;
+}
+
+.game {
+  display: grid;
+  grid-template-rows: max-content auto max-content;
+  overflow: hidden;
+  height: 100svh; 
+}

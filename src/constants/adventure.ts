@@ -1,0 +1,5 @@
+export const REGULAR_ENCOUNTERS = 3;
+export const REGULAR_ENCOUNTER_DURATION = 8000;
+export const BOSS_ENCOUNTER_DURATION = 45000;
+export const REGULAR_DIFFICULTY = 1.0;
+export const BOSS_DIFFICULTY = 2.5;
