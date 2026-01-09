@@ -1,5 +1,6 @@
 import type { StateCreator } from 'zustand';
-import type { GameState } from '@types/game';
+import type { GameState } from '@/types/game';
+import type { SaveDataV2 } from '@/types/save';
 import { AdventureState } from '@/types/adventure';
 import { loadGame } from '@lib/persistence/save';
 import { DEFAULT_BUILDINGS } from './buildings';
@@ -9,64 +10,55 @@ export interface InitializationSlice {
   initializeFromSave: () => void;
 }
 
-export const initializationSlice: StateCreator<GameState, [], [], InitializationSlice> = (set, get) => ({
+export const initializationSlice: StateCreator<GameState, [], [], any> = (set, get) => ({
   isInitialized: false,
 
   initializeFromSave: () => {
-    // Prevent double initialization
     if (get().isInitialized) {
       console.warn('Game already initialized, skipping...');
       return;
     }
 
-    console.log('🎮 Initializing game from save...');
-    const saved = loadGame();
+    const saved = loadGame() as SaveDataV2 | null;
+    const debug = false;
     
-    if (saved?.character) {
-      // Debugging Saved Character
-      console.group('📦 Loaded Save');
-      console.info(`Character: ${saved.character.name} (Level ${saved.character.lvl})`);
-      console.info('Character:', saved.character);
-      console.groupEnd();
-      
-      // Restore adventure with migrations
-      let restoredAdventure = saved.adventure;
-      
-      if (restoredAdventure) {
-        // Migration: ensure rewardItems exists on all saved adventures
-        if (!restoredAdventure.rewardItems) {
-          restoredAdventure = { ...restoredAdventure, rewardItems: [] };
-        }
+    if (saved && saved.mainHero) {
+      if (debug) {
+        console.group('Loaded Save');
+        console.info(`Main Hero: ${saved.mainHero.name} (Level ${saved.mainHero.lvl})`);
+        console.info('Adventurers:', saved.adventurers?.length || 0);
+        console.info('Active Adventures:', saved.activeAdventures?.length || 0);
+        console.groupEnd();
+      }
 
-        // Recalculate time for IN_PROGRESS adventures
-        if (restoredAdventure.state === AdventureState.IN_PROGRESS) {
-          console.group('⚔️ Restoring Adventure');
-          console.info('Zone:', restoredAdventure.zone.name);
-          console.groupEnd();
-
-          const now = Date.now();
-          const elapsed = now - restoredAdventure.startTime;
-          const remaining = Math.max(0, restoredAdventure.duration - elapsed);
+      
+      // Restore active adventures with time recalculation
+      const now = Date.now();
+      const restoredAdventures = (saved.activeAdventures || []).map(adventure => {
+        if (adventure.state === AdventureState.TRAVELING) {
+          const elapsed = now - adventure.startTime;
+          const remaining = Math.max(0, adventure.duration - elapsed);
           
-          restoredAdventure = {
-            ...restoredAdventure,
+          return {
+            ...adventure,
             timeRemaining: remaining,
-            state: remaining === 0 ? AdventureState.COMPLETE : AdventureState.IN_PROGRESS,
+            state: remaining === 0 ? AdventureState.COMPLETE : AdventureState.TRAVELING,
           };
         }
-      }
+        return adventure;
+      });
       
       // Restore all state at once
       set({
-        character: saved.character,
-        inventory: saved.inventory || [],
-        equipped: saved.equipped,
+        mainHero: saved.mainHero,
+        adventurers: saved.adventurers || [],
+        activeAdventures: restoredAdventures,
+        globalStash: saved.globalStash || [],
+        equipped: saved.equipped || {},
+        settlement: saved.settlement,
         buildings: saved.buildings || DEFAULT_BUILDINGS,
-        adventure: restoredAdventure,
         isInitialized: true,
       });
-
-      console.log('✅ Game initialized successfully');
     } else {
       console.info('💾 No saved game found');
       set({ isInitialized: true });

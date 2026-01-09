@@ -1,4 +1,4 @@
-import type { Character } from "@types/character";
+import type { Character } from "@/types/character";
 import { StaminaBar } from "../game/StaminaBar";
 import { ExpBar } from "../game/ExpBar";
 

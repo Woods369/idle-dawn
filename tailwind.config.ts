@@ -88,6 +88,7 @@ export default {
         'body-lg': ['1.125rem', { lineHeight: '1.75rem' }],
         
         heading: ['2rem', { lineHeight: '2.5rem' }],
+        'heading-xs': ['1.25rem', {lineHeight: '1.5rem'}],
         'heading-sm': ['1.5rem', { lineHeight: '2rem' }],
         'heading-lg': ['2.5rem', { lineHeight: '3rem' }],
         

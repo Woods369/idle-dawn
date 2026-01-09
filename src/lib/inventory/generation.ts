@@ -9,19 +9,19 @@ const ITEM_TYPES = ['bear', 'jaguar', 'gorilla', 'raven', 'owl', 'dolphin'] as c
 /**
  * Generate a random item for a given equipment slot and level
  */
-export function generateItem(slot: EquipmentSlot, level: number): Item {
-  // Tier selection - weighted towards common/uncommon
+export function generateItem(slot: EquipmentSlot, ilvl:number, level: number): Item {
   const tierRoll = Math.random();
   let tier: typeof ITEM_TIERS[number];
   if (tierRoll < 0.5) tier = 'common';
   else if (tierRoll < 0.8) tier = 'uncommon';
-  else if (tierRoll < 0.95) tier = 'rare';
-  else if (tierRoll < 0.99) tier = 'epic';
+  else if (tierRoll < 0.9) tier = 'rare';
+  else if (tierRoll < 0.95) tier = 'epic';
   else tier = 'legendary';
 
   const type = ITEM_TYPES[Math.floor(Math.random() * ITEM_TYPES.length)];
   const tierIndex = ITEM_TIERS.indexOf(tier);
   
+
   // Calculate stat bonuses based on level and tier
   const statBonus = level + (tierIndex * 2);
   
@@ -29,6 +29,7 @@ export function generateItem(slot: EquipmentSlot, level: number): Item {
     id: createUUID(),
     name: `${tier} ${type} ${slot}`,
     tier,
+    ilvl,
     slot,
     type,
     stats: { 
@@ -60,6 +61,8 @@ export function rollForItemDrops(zoneLevel: number, isBoss: boolean): Item[] {
   
   // Base drop chance: 40% for regular, 80% for boss
   const dropChance = isBoss ? 0.8 : 0.4;
+
+  const ilvl = zoneLevel + Math.floor(Math.random() * 3);
   
   // Bosses can drop multiple items (1-2)
   const maxDrops = isBoss ? (Math.random() < 0.5 ? 2 : 1) : 1;
@@ -67,7 +70,7 @@ export function rollForItemDrops(zoneLevel: number, isBoss: boolean): Item[] {
   for (let i = 0; i < maxDrops; i++) {
     if (Math.random() < dropChance) {
       const slot = rollEquipmentSlot();
-      const item = generateItem(slot, zoneLevel);
+      const item = generateItem(slot, ilvl, zoneLevel);
       items.push(item);
     }
   }

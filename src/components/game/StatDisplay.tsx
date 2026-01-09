@@ -1,4 +1,4 @@
-import type { Stats } from '@/types/character';
+import type { Character } from '@/types/character';
 
 interface StatDisplayProps {
   label: string;
@@ -19,8 +19,8 @@ export function StatDisplay({ label, value, bonus = 0 }: StatDisplayProps) {
 }
 
 interface StatsListProps {
-  stats: Stats;
-  equipmentBonus?: Stats;
+  stats: Character['stats'];
+  equipmentBonus?: Character['stats'];
 }
 
 export function StatsList({ stats, equipmentBonus }: StatsListProps) {

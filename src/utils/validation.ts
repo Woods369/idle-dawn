@@ -24,6 +24,7 @@ export const ItemSchema = z.object({
   name: z.string().min(1).max(100),
   tier: z.string(),
   slot: z.nativeEnum(EquipmentSlot),
+  ilvl: z.number().min(1).max(19), 
   stats: z.object({
     str: z.number().min(0).optional(),
     dex: z.number().min(0).optional(),
@@ -36,18 +37,23 @@ export const ItemSchema = z.object({
 });
 
 export const CharacterSchema = z.object({
+  id: z.string().uuid(),
+  isHero: z.boolean(),
+  status: z.enum(['available', 'adventuring', 'dead']),
   name: z.string().min(1).max(50),
   class: z.nativeEnum(CharacterClass),
   lvl: z.number().min(1).max(MAX_LEVEL),
   stats: StatsSchema,
   gold: z.number().min(0),
+  maxGold: z.number().min(0),
   exp: z.number().min(0),
   expToNextLevel: z.number().min(0),
   currentStamina: z.number().min(0),
   maxStamina: z.number().min(0),
   lastStaminaRegenTime: z.number(),
   staminaRegenModifier: z.number().min(0).default(1.0),
-  resources: ResourcesSchema,
+  inventory: z.array(ItemSchema),
+  maxInventory: z.number(), 
   createdAt: z.number(),
 });
 
@@ -89,24 +95,61 @@ const ZoneSchema = z.object({
 });
 
 const AdventureSchema = z.object({
+  id: z.string().uuid(),
+  characterId: z.string().uuid(),
   zone: ZoneSchema,
-  state: z.enum(['in_progress', 'complete']),
+  state: z.enum(['idle', 'traveling', 'complete', 'failed']),
   startTime: z.number(),
   duration: z.number(),
   timeRemaining: z.number(),
-  rewardGold: z.number(),
-  rewardExp: z.number(),
-  rewardScaling: z.number(),
+  encounters: z.array(z.any()),
+  currentEncounter: z.number(),
+  loot: z.object({ 
+    gold: z.number(),
+    exp: z.number(),
+    items: z.array(ItemSchema),
+  }).nullable(),
 });
 
-export const SaveDataSchema = z.object({
+const SettlementSchema = z.object({
+  level: z.number(),
+  name: z.string(),
+  treasury: z.number(),
+  resources: z.object({
+    wood: z.number(),
+    stone: z.number(),
+    ore: z.number(),
+    food: z.number(),
+  }),
+  maxBuildingSlots: z.number(),
+  maxAdventurerSlots: z.number(),
+});
+
+// V1 Schema (old format)
+const SaveDataSchemaV1 = z.object({
   version: z.literal('v1'),
   timestamp: z.number(),
   character: CharacterSchema,
   inventory: z.array(ItemSchema),
   equipped: EquippedItemsSchema,
   buildings: BuildingStateSchema,
-  adventure: AdventureSchema.nullable(),
+  adventure: AdventureSchema.nullable().optional(),
 });
+
+// V2 Schema (new format)
+export const SaveDataSchemaV2 = z.object({
+  version: z.literal('v2'),
+  timestamp: z.number(),
+  mainHero: CharacterSchema,
+  adventurers: z.array(CharacterSchema),
+  activeAdventures: z.array(AdventureSchema),
+  globalStash: z.array(ItemSchema),
+  equipped: z.record(z.string(), EquippedItemsSchema),  // UUID -> Equipment
+  settlement: SettlementSchema,
+  buildings: BuildingStateSchema,
+});
+
+// Combined schema - accepts EITHER v1 OR v2
+export const SaveDataSchema = z.union([SaveDataSchemaV1, SaveDataSchemaV2]);
 
 export type ValidatedSaveData = z.infer<typeof SaveDataSchema>;

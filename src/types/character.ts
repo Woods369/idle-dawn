@@ -1,21 +1,30 @@
-import type { Stats, Resources } from './base';
+import type { Stats, Resources, UUID } from './base';
+import type { Item } from './item';
 
 export enum CharacterClass {
   ADVENTURER = 'Adventurer',
+  MERCHANT = 'Merchant'
 }
 
+export type CharacterStatus = 'available' | 'adventuring' | 'dead';
+
 export interface Character {
-  name: string;
   class: CharacterClass;
-  lvl: number;
-  stats: Stats;
-  gold: number;
+  createdAt: number;
+  currentStamina: number;
   exp: number;
   expToNextLevel: number;
-  currentStamina: number;
-  maxStamina: number;
+  gold: number;
+  id: UUID;
+  inventory: Item[];
+  isHero: boolean;
   lastStaminaRegenTime: number;
+  lvl: number;
+  maxGold: number;
+  maxInventory: number;
+  maxStamina: number;
+  name: string;
   staminaRegenModifier: number;
-  resources: Resources;
-  createdAt: number;
+  status: CharacterStatus;
+  stats: Stats;
 }

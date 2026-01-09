@@ -292,3 +292,7 @@ body {
   overflow: hidden;
   height: 100svh; 
 }
+
+.adventure-card[data-can-attempt="false"] {
+  filter: brightness(25%) grayscale(1);
+}

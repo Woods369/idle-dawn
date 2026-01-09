@@ -1,37 +1,38 @@
-import type { SaveData } from '@/types/save';
+import type { SaveDataV2 } from '@/types/save';
 import type { GameStoreState } from '@/types/game';
-import { SaveDataSchema } from '@utils/validation';
+import { SaveDataSchemaV2 } from '@utils/validation';
 import { migrateSave, CURRENT_VERSION } from './migrations';
 
 const STORAGE_KEY = 'idle-dawn-save';
 
-// Save only serializable state (not actions)
 export function saveGame(state: GameStoreState): void {
-  if (!state.character) return;
+  if (!state.mainHero) return;
   try {
-    const saveData: SaveData = { 
+    const saveData: SaveDataV2 = { 
       version: CURRENT_VERSION, 
       timestamp: Date.now(), 
-      character: state.character, 
-      inventory: state.inventory, 
-      equipped: state.equipped, 
-      buildings: state.buildings, 
-      adventure: state.adventure 
+      mainHero: state.mainHero,
+      adventurers: state.adventurers,
+      activeAdventures: state.activeAdventures,
+      globalStash: state.globalStash,
+      equipped: state.equipped,
+      settlement: state.settlement,
+      buildings: state.buildings,
     };
-    const validated = SaveDataSchema.parse(saveData);
+    const validated = SaveDataSchemaV2.parse(saveData);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(validated));
   } catch (error) {
     console.error('Failed to save game:', error);
   }
 }
 
-export function loadGame(): SaveData | null {
+export function loadGame(): SaveDataV2 | null {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (!stored) return null;
     const parsed = JSON.parse(stored);
-    const migrated = migrateSave(parsed);
-    return SaveDataSchema.parse(migrated);
+    const migrated = migrateSave(parsed) as SaveDataV2;
+    return SaveDataSchemaV2.parse(migrated) as unknown as SaveDataV2;
   } catch (error) {
     console.error('Failed to load game:', error);
     return null;

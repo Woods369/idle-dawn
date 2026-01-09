@@ -1,131 +1,132 @@
 import type { StateCreator } from 'zustand';
-import type { GameState } from '@types/game';
-import type { Zone } from '@types/zone';
-import type { Item } from '@types/inventory';
-import { Adventure, AdventureState } from '@types/adventure';
-import { calculateRewardScaling } from '@lib/adventure/rewards';
-import { rollForItemDrops } from '@lib/inventory/generation';
-import { ADVENTURE_STAMINA_COST, EXP_TABLE, MAX_LEVEL, STARTING_STATS, STAT_GROWTH_PER_LEVEL } from '@constants/index';
+import type { GameState } from '@/types/game';
+import type { Zone } from '@/types/zone';
+import type { Adventure } from '@/types/adventure';
+import { createUUID } from '@/types/base';
+import { AdventureState } from '@/types/adventure';
+import { generateLoot } from '@/lib/adventure/loot';
+import { ADVENTURE_STAMINA_COST } from '@constants/index';
+import { DEATH_CHANCE } from '@constants/character';
 
-export const adventureSlice: StateCreator<GameState> = (set, get) => ({
-  startAdventure: (zone: Zone): boolean => {
-    const { character, adventure, spendStamina } = get() as GameState & {
-      spendStamina: (amount: number) => boolean;
-    };
+export const adventureSlice: StateCreator<GameState, [], [], any> = (set, get) => ({
+  startAdventure: (zone: Zone, characterId: string): boolean => {
+    const { mainHero, adventurers, spendStamina, updateCharacter, activeAdventures = [] } = get();
+    const character = mainHero?.id === characterId ? mainHero : adventurers.find(a => a.id === characterId);
 
     if (!character) return false;
-    if (adventure) return false; // Already on an adventure
 
-    // Deduct stamina when starting
-    if (!spendStamina(ADVENTURE_STAMINA_COST)) {
-      return false; // Not enough stamina
-    }
+    const alreadyTraveling = activeAdventures.some(
+      (adv) => adv.characterId === characterId && adv.state === AdventureState.TRAVELING
+    );
 
-    // Calculate reward scaling based on level
-    const scaling = calculateRewardScaling(character.lvl, zone.level);
-    if (scaling === 0) return false; // Zone too low
+    if (alreadyTraveling) return false;
 
-    const now = Date.now();
-    const rewardItems = rollForItemDrops(zone.level, zone.isBoss);
-    
+    if (!spendStamina?.(characterId, ADVENTURE_STAMINA_COST)) return false;
+
     const newAdventure: Adventure = {
+      id: createUUID(),
+      characterId,
       zone,
-      state: AdventureState.IN_PROGRESS,
-      startTime: now,
+      state: AdventureState.TRAVELING,
+      startTime: Date.now(),
       duration: zone.baseDuration,
       timeRemaining: zone.baseDuration,
-      rewardGold: Math.floor(zone.baseGold * scaling),
-      rewardExp: Math.floor(zone.baseExp * scaling),
-      rewardItems,
-      rewardScaling: scaling,
+      encounters: [],
+      currentEncounter: 0,
+      loot: null,
     };
 
-    set({ adventure: newAdventure });
+    // Mark character as adventuring if the status field exists
+    updateCharacter?.(characterId, { status: 'adventuring' as any });
+
+    set({ activeAdventures: [...activeAdventures, newAdventure] });
     return true;
   },
 
-  updateAdventureTimer: (timeRemaining: number) => {
-    const { adventure } = get();
+  progressEncounter: (adventureId: string) => {
+    const { activeAdventures, mainHero, adventurers} = get();
+    const adventure = activeAdventures.find(a => a.id === adventureId);
+    if (!adventure || adventure.state !== AdventureState.TRAVELING) return;
+
+    const zone = adventure.zone;
+
+    const owner =
+      mainHero?.id === adventure.characterId
+        ? mainHero
+        : adventurers.find(a => a.id === adventure.characterId);
+
+    const characterLevel = owner?.lvl ?? 1;
+
+    const loot = generateLoot(zone, false, characterLevel);
+
+    set({
+      activeAdventures: activeAdventures.map(adv =>
+        adv.id === adventureId 
+          ? { ...adv, state: AdventureState.COMPLETE, loot }
+          : adv
+      )
+    });
+  },
+
+  collectLoot: (adventureId: string, selectedItemIds: string[]) => {
+    const state = get();
+    const {
+      activeAdventures,
+      mainHero,
+      adventurers,
+      addGold,
+      addExp,
+      addItem,
+      addToTreasury,
+    } = state;
+
+    const adventure = activeAdventures.find((adv) => adv.id === adventureId);
+    
+    if (!adventure || !adventure.loot) return;
+
+    const { characterId, loot } = adventure;
+
+    const owner = mainHero?.id === characterId
+      ? mainHero
+      : adventurers.find((a) => a.id === characterId);
+
+    if (!owner) return;
+
+    if (loot.gold && loot.gold > 0) {
+      addGold?.(characterId, loot.gold);
+      addToTreasury?.(loot.gold);
+    }
+
+    if (loot.exp && loot.exp > 0) {
+      addExp?.(characterId, loot.exp);
+    }
+
+    if (loot.items && loot.items.length > 0) {
+      for (const lootedItem of loot.items) {
+        addItem?.(lootedItem);
+      }
+    }
+
+    set({
+      activeAdventures: activeAdventures.filter((adv) => adv.id !== adventureId),
+    });
+  },
+
+  cancelAdventure: (adventureId: string) => {
+    const { activeAdventures, updateCharacter } = get();
+    const adventure = activeAdventures.find(a => a.id === adventureId);
+    
     if (!adventure) return;
 
-    // Auto-complete when timer hits 0
-    if (timeRemaining <= 0 && adventure.state === AdventureState.IN_PROGRESS) {
-      set({
-        adventure: {
-          ...adventure,
-          state: AdventureState.COMPLETE,
-          timeRemaining: 0,
-        },
-      });
-      return;
-    }
-
-    set({
-      adventure: {
-        ...adventure,
-        timeRemaining,
-      },
-    });
+    updateCharacter?.(adventure.characterId, { status: 'available' });
+    set({ activeAdventures: activeAdventures.filter(a => a.id !== adventureId) });
   },
 
-  collectLoot: () => {
-    const state = get() as GameState & {
-      inventory: Item[];
-    };
-    const { adventure, character, inventory } = state;
-
-    if (!adventure || adventure.state !== AdventureState.COMPLETE || !character) return;
-
-    // Calculate new gold
-    const newGold = character.gold + adventure.rewardGold;
-    
-    // Calculate new exp and handle level-ups (inlined logic)
-    let exp = character.exp + adventure.rewardExp;
-    let level = character.lvl;
-    let levelUps = 0;
-    
-    // Inline calculateLevelUp logic
-    const maxIterations = MAX_LEVEL - character.lvl;
-    let iterations = 0;
-    while (level < MAX_LEVEL && iterations < maxIterations) {
-      const expNeeded = EXP_TABLE[level] || 100;
-      if (exp < expNeeded) break;
-      exp -= expNeeded;
-      level++;
-      levelUps++;
-      iterations++;
-    }
-    
-    // Calculate new stats if leveled up (inlined logic)
-    const newStats = levelUps > 0 
-      ? {
-          hp: STARTING_STATS.hp + (level - 1) * STAT_GROWTH_PER_LEVEL.hp,
-          atk: STARTING_STATS.atk + (level - 1) * STAT_GROWTH_PER_LEVEL.atk,
-          haste: STARTING_STATS.haste + (level - 1) * STAT_GROWTH_PER_LEVEL.haste,
-          crit: STARTING_STATS.crit + (level - 1) * STAT_GROWTH_PER_LEVEL.crit,
-        }
-      : character.stats;
-    
-    const newExpToNext = levelUps > 0 ? (EXP_TABLE[level] || 100) : character.expToNextLevel;
-    
-    // Add items to inventory
-    const newInventory = [...inventory, ...adventure.rewardItems];
-
-    // Batch ALL updates into a single set() call
-    set({
-      adventure: null,
-      character: {
-        ...character,
-        gold: newGold,
-        exp,
-        lvl: level,
-        stats: newStats,
-        expToNextLevel: newExpToNext,
-      },
-      inventory: newInventory,
-    });
+  updateAdventureTimer: (adventureId: string, timeRemaining: number) => {
+    set((state) => ({
+      activeAdventures: state.activeAdventures.map((adv) =>
+        adv.id === adventureId ? { ...adv, timeRemaining } : adv
+      ),
+    }));
   },
-  
-  // Unused in new system but keeping for compatibility
-  progressEncounter: () => {},
 });

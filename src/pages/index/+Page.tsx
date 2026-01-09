@@ -8,7 +8,7 @@ interface ContainerProps {
 }
 
 export default function Page() {
-  const character = useGameStore((state) => state.character);
+  const character = useGameStore((state) => state.mainHero);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {

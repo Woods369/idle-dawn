@@ -1,4 +1,4 @@
-import type { Building } from '@types/building';
+import type { Building } from '@/types/building';
 
 interface BuildingCardProps {
   building: Building;
@@ -18,9 +18,9 @@ export function BuildingCard({ building, canAfford, onUpgrade }: BuildingCardPro
         </div>
       </div>
       
-      <div className="text-sm mb-2">
+      {/* <div className="text-sm mb-2">
         Produces: {building.productionRate} {building.resourceType}/hour
-      </div>
+      </div> */}
       
       {!isMaxLevel && (
         <button
@@ -28,7 +28,8 @@ export function BuildingCard({ building, canAfford, onUpgrade }: BuildingCardPro
           disabled={!canAfford}
           className={`text-sm ${canAfford ? 'text-accent hover:text-accent-hover' : 'text-muted'}`}
         >
-          Upgrade for {building.upgradeCost} gp
+          {/* Upgrade for {building.upgradeCost} gp */}
+          Updgrade
         </button>
       )}
       

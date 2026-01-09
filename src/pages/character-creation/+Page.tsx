@@ -1,11 +1,17 @@
 import { useState, ReactNode } from 'react';
 import { navigate } from 'vike/client/router';
 import { useGameStore } from '@lib/store';
-import { CharacterClass } from '@types/character';
+import { CharacterClass } from '@/types/character';
 import { Button } from '@components/ui/Button';
 import { Render } from '@/components/ui/Render';
 
 export default function Page() {
+  const mainHero = useGameStore((state) => state.mainHero);
+
+  if (mainHero) {
+    navigate('/village');
+  }
+  
   const [name, setName] = useState('');
   const [charClass, setCharClass] = useState<CharacterClass>(
     Object.values(CharacterClass)[0]
@@ -64,7 +70,7 @@ export default function Page() {
   );
 }
 
-function Container({ children }: ContainerProps) {
+function Container({ children }: { children: ReactNode }) {
   return(
     <>
     <div className='grid place-items-center min-h-svh text-center bg-gradient-to-r from-blue-400 via-transparent to-blue-50 text-center'>

@@ -2,43 +2,77 @@ import type { StateCreator } from 'zustand';
 import type { GameState } from '@/types/game';
 import type { Item } from '@/types/item';
 import { EquipmentSlot } from '@/types/item';
-import { canEquipItem, equipItem as equipItemLib, unequipItem as unequipItemLib } from '@lib/inventory/equipment';
-import { addItemToInventory, removeItemFromInventory } from '@lib/inventory/items';
 
-type InventorySlice = Pick<GameState, 'addItem' | 'removeItem' | 'equipItem' | 'unequipItem' | 'sellItem'>;
-
-export const inventorySlice: StateCreator<GameState, [], [], InventorySlice> = (set, get) => ({
+export const inventorySlice: StateCreator<GameState, [], [], any> = (set, get) => ({
   addItem: (item: Item) => {
-    const { inventory } = get();
-    set({ inventory: addItemToInventory(item, inventory) });
+    const { globalStash } = get();
+    set({ globalStash: [...globalStash, item] });
   },
+
   removeItem: (itemId: string) => {
-    const { inventory } = get();
-    set({ inventory: removeItemFromInventory(itemId, inventory) });
+    const { globalStash } = get();
+    set({ globalStash: globalStash.filter(i => i.id !== itemId) });
   },
-  equipItem: (item: Item): boolean => {
-    const { character, equipped, inventory } = get();
-    if (!character || !canEquipItem(item, character)) return false;
-    const newEquipped = equipItemLib(item, equipped);
-    const newInventory = removeItemFromInventory(item.id, inventory);
-    const oldItem = equipped[item.slot];
-    const finalInventory = oldItem ? addItemToInventory(oldItem, newInventory) : newInventory;
-    set({ equipped: newEquipped, inventory: finalInventory });
+
+  equipItem: (characterId: string, item: Item): boolean => {
+    const { mainHero, adventurers, equipped, globalStash } = get();
+    const character = mainHero?.id === characterId ? mainHero : adventurers.find(a => a.id === characterId);
+    
+    if (!character) return false;
+
+    const charEquipment = equipped[characterId] || {};
+    const oldItem = charEquipment[item.slot];
+
+    // Equip new item
+    set({
+      equipped: {
+        ...equipped,
+        [characterId]: {
+          ...charEquipment,
+          [item.slot]: item
+        }
+      },
+      globalStash: oldItem 
+        ? [...globalStash.filter(i => i.id !== item.id), oldItem]
+        : globalStash.filter(i => i.id !== item.id)
+    });
+
     return true;
   },
-  unequipItem: (slot: EquipmentSlot) => {
-    const { equipped, inventory } = get();
-    const item = equipped[slot];
+
+  unequipItem: (characterId: string, slot: EquipmentSlot) => {
+    const { equipped, globalStash } = get();
+    const charEquipment = equipped[characterId];
+    
+    if (!charEquipment) return;
+    
+    const item = charEquipment[slot];
     if (!item) return;
-    const newEquipped = unequipItemLib(slot, equipped);
-    const newInventory = addItemToInventory(item, inventory);
-    set({ equipped: newEquipped, inventory: newInventory });
+
+    const newCharEquipment = { ...charEquipment };
+    delete newCharEquipment[slot];
+
+    set({
+      equipped: {
+        ...equipped,
+        [characterId]: newCharEquipment
+      },
+      globalStash: [...globalStash, item]
+    });
   },
-  sellItem: (itemId: string) => {
-    const { inventory, addGold } = get();
-    const item = inventory.find((i) => i.id === itemId);
+
+  sellItem: (itemId: string, isGlobalStash: boolean) => {
+    const { globalStash, mainHero, addGold, settlement } = get();
+    const item = globalStash.find(i => i.id === itemId);
+    
     if (!item) return;
-    addGold(item.sellValue);
-    set({ inventory: removeItemFromInventory(itemId, inventory) });
+
+    // Add gold to settlement treasury (or main hero if preferred)
+    const goldRecipient = mainHero?.id || '';
+    if (goldRecipient) {
+      addGold?.(goldRecipient, item.sellValue);
+    }
+
+    set({ globalStash: globalStash.filter(i => i.id !== itemId) });
   },
 });

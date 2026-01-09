@@ -1,5 +1,7 @@
 import { ReactNode, useEffect } from 'react';
 
+import { usePageContext } from 'vike-react/usePageContext';
+
 import { useGameStore } from '@/lib/store';
 import { loadGame } from '@/lib/persistence/save';
 
@@ -11,13 +13,17 @@ interface RenderProps {
 }
 
 export function Render({ children }: RenderProps) {
-  const character = useGameStore((state) => state.character);
+  const mainHero = useGameStore((state) => state.mainHero);
+  const pageContext = usePageContext();
+  const isIndexPage = pageContext.urlPathname === '/';
+  const shouldShowGameUI = mainHero && !isIndexPage;
+  const debug = false;
 
   useEffect(() => {
     const saved = loadGame();
-    if(saved?.character) {
+    if (saved?.mainHero && debug) {
       console.group('Saved Character');
-        console.info(saved.character);
+        console.info(saved.mainHero);
       console.groupEnd();
     }
   })
@@ -26,9 +32,9 @@ export function Render({ children }: RenderProps) {
   return(
     <>
       <div className="game">
-        {character && ( <CharacterStatus character={character}/> )}
-          <div className='overflow-scroll backdrop-blur-sm'>{children}</div>
-        {character && ( <GameNavigation /> )}
+        {shouldShowGameUI && ( <CharacterStatus character={mainHero}/> )}
+          <div className='overflow-y-scroll backdrop-blur-sm'>{children}</div>
+        {shouldShowGameUI && ( <GameNavigation /> )}
       </div>
     </>
   );

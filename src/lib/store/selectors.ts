@@ -7,23 +7,24 @@ import { EquipmentSlot } from '@/types/item';
 
 // Selectors only read state, never call actions
 export const selectTotalStats = (state: GameStoreState) => {
-  if (!state.character) return null;
-  return calculateTotalStats(state.character.stats, state.equipped);
+  if (!state.mainHero) return null;
+  const equipped = state.equipped[state.mainHero.id] || {};
+  return calculateTotalStats(state.mainHero.stats, equipped);
 };
 
 export const selectAvailableZones = (state: GameStoreState): Zone[] => {
-  if (!state.character) return [];
-  return getAvailableZones(state.character.lvl);
+  if (!state.mainHero) return [];
+  return getAvailableZones(state.mainHero.lvl);
 };
 
 export const selectCanAdventure = (state: GameStoreState): boolean => {
-  if (!state.character) return false;
-  return canAffordAdventure(state.character.currentStamina);
+  if (!state.mainHero) return false;
+  return canAffordAdventure(state.mainHero.currentStamina);
 };
 
 export const selectInventoryBySlot = (state: GameStoreState) => {
-  const bySlot: Partial<Record<EquipmentSlot, typeof state.inventory>> = {};
-  state.inventory.forEach((item) => {
+  const bySlot: Partial<Record<EquipmentSlot, typeof state.globalStash>> = {};
+  state.globalStash?.forEach((item) => {
     if (!bySlot[item.slot]) bySlot[item.slot] = [];
     bySlot[item.slot]!.push(item);
   });
@@ -31,7 +32,7 @@ export const selectInventoryBySlot = (state: GameStoreState) => {
 };
 
 export const selectHasCharacter = (state: GameStoreState): boolean => {
-  return state.character !== null;
+  return state.mainHero !== null;
 };
 
 // Note: selectAdventureProgress references old multi-encounter system

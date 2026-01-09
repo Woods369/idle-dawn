@@ -8,4 +8,6 @@ export interface Zone {
   baseGold: number;
   baseExp: number;
   imagePath: string;
+  minLevel: number;
+  maxLevel: number;
 }

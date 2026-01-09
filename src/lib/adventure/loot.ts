@@ -14,6 +14,7 @@ export function generateLoot(zone: Zone, isBoss: boolean, characterLevel: number
   const baseGold = GOLD_RANGES[Math.min(levelTier - 1, GOLD_RANGES.length - 1)];
   const baseExp = EXP_RANGES[Math.min(levelTier - 1, EXP_RANGES.length - 1)];
   const multiplier = isBoss ? BOSS_BONUS_MULTIPLIER : 1;
+  const ilvl = zone.minLevel + Math.floor(Math.random() * 3);
   
   const gold = Math.floor((baseGold.min + Math.random() * (baseGold.max - baseGold.min)) * multiplier);
   const exp = Math.floor((baseExp.min + Math.random() * (baseExp.max - baseExp.min)) * multiplier);
@@ -22,13 +23,13 @@ export function generateLoot(zone: Zone, isBoss: boolean, characterLevel: number
   if (Math.random() < ITEM_DROP_CHANCE * multiplier) {
     const slots = Object.values(EquipmentSlot);
     const slot = slots[Math.floor(Math.random() * slots.length)];
-    items.push(generateItem(slot, levelTier));
+    items.push(generateItem(slot, ilvl, levelTier));
   }
   
   return { gold, exp, items };
 }
 
-function generateItem(slot: EquipmentSlot, levelTier: number): Item {
+function generateItem(slot: EquipmentSlot, ilvl:number, levelTier: number): Item {
   const tiers = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
   const tier = tiers[Math.min(Math.floor(Math.random() * 3), tiers.length - 1)];
 
@@ -43,6 +44,7 @@ function generateItem(slot: EquipmentSlot, levelTier: number): Item {
     tier,
     slot,
     type,
+    ilvl,
     stats: { str: statBonus, dex: statBonus, con: statBonus, int: statBonus, wis: statBonus, cha: statBonus },
     sellValue: levelTier * 10 * (tiers.indexOf(tier) + 1),
   };

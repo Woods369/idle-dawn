@@ -3,7 +3,7 @@ import { navigate } from 'vike/client/router';
 import { useGameStore } from '@lib/store';
 
 export default function Page() {
-  const character = useGameStore((state) => state.character);
+  const character = useGameStore((state) => state.mainHero);
   const buildings = useGameStore((state) => state.buildings);
   const startBuildingUpgrade = useGameStore((state) => state.startBuildingUpgrade);
   

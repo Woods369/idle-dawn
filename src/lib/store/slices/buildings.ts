@@ -1,6 +1,6 @@
 import type { StateCreator } from 'zustand';
-import type { GameState } from '@types/game';
-import type { BuildingState, Building } from '@types/building';
+import type { GameState } from '@/types/game';
+import type { BuildingState, Building } from '@/types/building';
 
 const createDefaultBuilding = (
   id: string,
@@ -51,43 +51,46 @@ export interface BuildingsSlice {
   collectResources: () => void;
 }
 
-export const buildingsSlice: StateCreator<GameState & BuildingsSlice, [], [], BuildingsSlice> = (set, get) => ({
+export const buildingsSlice: StateCreator<GameState, [], [], any> = (set, get) => ({
   buildings: DEFAULT_BUILDINGS,
 
   startBuildingUpgrade: (buildingId: keyof BuildingState): boolean => {
-    const state = get() as GameState & BuildingsSlice;
+    const state = get();
     const building = state.buildings[buildingId];
-    const { character, removeGold } = state;
+    const { settlement } = state;
 
-    if (!character || !building) return false;
+    if (!settlement || !building) return false;
     if (building.level >= building.maxLevel) return false;
     if (building.isUpgrading) return false;
 
     const cost = calculateUpgradeCost(building.baseCost, building.level);
-    const success = removeGold(cost);
+    
+    // Check if settlement has enough gold
+    if (settlement.treasury < cost) return false;
 
-    if (success) {
-      const duration = getUpgradeDuration(building.level);
-      const completeTime = Date.now() + duration;
+    // Deduct gold and start upgrade
+    const duration = getUpgradeDuration(building.level);
+    const completeTime = Date.now() + duration;
 
-      set({
-        buildings: {
-          ...state.buildings,
-          [buildingId]: {
-            ...building,
-            isUpgrading: true,
-            upgradeCompleteTime: completeTime,
-          },
+    set({
+      settlement: {
+        ...settlement,
+        treasury: settlement.treasury - cost,
+      },
+      buildings: {
+        ...state.buildings,
+        [buildingId]: {
+          ...building,
+          isUpgrading: true,
+          upgradeCompleteTime: completeTime,
         },
-      });
-      return true;
-    }
-
-    return false;
+      },
+    });
+    return true;
   },
 
   checkBuildingUpgrades: () => {
-    const state = get() as GameState & BuildingsSlice;
+    const state = get();
     const now = Date.now();
     let updated = false;
     const newBuildings = { ...state.buildings };
@@ -102,7 +105,7 @@ export const buildingsSlice: StateCreator<GameState & BuildingsSlice, [], [], Bu
           level: building.level + 1,
           isUpgrading: false,
           upgradeCompleteTime: null,
-          lastResourceTime: now, // Reset to prevent retroactive resource generation
+          lastResourceTime: now,
         };
         updated = true;
       }
@@ -114,9 +117,9 @@ export const buildingsSlice: StateCreator<GameState & BuildingsSlice, [], [], Bu
   },
 
   collectResources: () => {
-    const state = get() as GameState & BuildingsSlice;
-    const { character, updateCharacter } = state;
-    if (!character) return;
+    const state = get();
+    const { settlement } = state;
+    if (!settlement) return;
 
     const now = Date.now();
     let updated = false;
@@ -145,25 +148,22 @@ export const buildingsSlice: StateCreator<GameState & BuildingsSlice, [], [], Bu
     });
 
     if (updated) {
-      // Batch both buildings and character updates into a single set() call
       const hasResources = resourceDeltas.wood || resourceDeltas.stone || resourceDeltas.ore || resourceDeltas.food;
       
       if (hasResources) {
-        // Single set() call updates both buildings AND character
         set({
           buildings: newBuildings,
-          character: {
-            ...character,
+          settlement: {
+            ...settlement,
             resources: {
-              wood: character.resources.wood + resourceDeltas.wood,
-              stone: character.resources.stone + resourceDeltas.stone,
-              ore: character.resources.ore + resourceDeltas.ore,
-              food: character.resources.food + resourceDeltas.food,
+              wood: settlement.resources.wood + resourceDeltas.wood,
+              stone: settlement.resources.stone + resourceDeltas.stone,
+              ore: settlement.resources.ore + resourceDeltas.ore,
+              food: settlement.resources.food + resourceDeltas.food,
             },
           },
         });
       } else {
-        // No resources, just update buildings
         set({ buildings: newBuildings });
       }
     }

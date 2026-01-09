@@ -9,22 +9,26 @@ export const ZONES: Zone[] = [
     name: 'Dewy Forest',
     description: 'A misty forest where wolf packs hunt.',
     level: 1,
-    baseDuration: 4000, // 4 seconds
+    baseDuration: 4000,
     isBoss: false,
     baseGold: 10,
     baseExp: 15,
-    imagePath: deweyForestImg
+    imagePath: deweyForestImg,
+    minLevel: 1,
+    maxLevel: 3,
   },
   {
     id: 'dark-woods',
     name: 'Dark Woods',
     description: 'Dense woods where massive bears roam.',
     level: 2,
-    baseDuration: 5000, // 5 seconds
+    baseDuration: 5500, // 5 seconds
     isBoss: false,
     baseGold: 15,
     baseExp: 25,
-    imagePath: darkWoodsImg
+    imagePath: darkWoodsImg,
+    minLevel: 1,
+    maxLevel: 3
   },
   {
     id: 'wolf-den',
@@ -35,6 +39,9 @@ export const ZONES: Zone[] = [
     isBoss: false,
     baseGold: 20,
     baseExp: 35,
+    imagePath: deweyForestImg,
+    minLevel: 3,
+    maxLevel: 5,
   },
   {
     id: 'forest-guardian',
@@ -45,6 +52,9 @@ export const ZONES: Zone[] = [
     isBoss: true,
     baseGold: 50,
     baseExp: 100,
+    imagePath: deweyForestImg,
+    minLevel: 4,
+    maxLevel: 6
   },
   {
     id: 'scorched-desert',
@@ -55,6 +65,9 @@ export const ZONES: Zone[] = [
     isBoss: false,
     baseGold: 30,
     baseExp: 50,
+      imagePath: deweyForestImg,
+    minLevel: 5,
+    maxLevel: 7
   },
   {
     id: 'sandworm-nest',
@@ -65,6 +78,9 @@ export const ZONES: Zone[] = [
     isBoss: false,
     baseGold: 40,
     baseExp: 65,
+    imagePath: deweyForestImg,
+    minLevel: 6,
+    maxLevel: 8
   },
   {
     id: 'oasis-ruins',
@@ -75,6 +91,9 @@ export const ZONES: Zone[] = [
     isBoss: false,
     baseGold: 50,
     baseExp: 80,
+    imagePath: deweyForestImg,
+    minLevel: 7,
+    maxLevel: 9
   },
   {
     id: 'desert-tyrant',
@@ -85,5 +104,8 @@ export const ZONES: Zone[] = [
     isBoss: true,
     baseGold: 100,
     baseExp: 200,
+    imagePath: deweyForestImg,
+    minLevel: 8,
+    maxLevel: 10
   },
 ];

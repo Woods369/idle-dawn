@@ -11,8 +11,9 @@ export enum EquipmentSlot {
 }
 
 export interface Item extends BaseItem {
+  ilvl: number;
   slot: EquipmentSlot;
-  stats: Partial<Stats>;
+  stats: Stats;
 }
 
 export type Equipment = Record<EquipmentSlot, Item | null>;
